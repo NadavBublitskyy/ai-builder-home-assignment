@@ -18,8 +18,9 @@ Then open http://localhost:8000.
 
 ## Hosted reviewer demo
 
-`render.yaml` deploys the dashboard as a single free Render Web Service. Set
-`DEMO_PASSWORD` in Render and sign in as `reviewer`. The demo gives reviewers
+`render.yaml` deploys the dashboard as a single free Render Web Service and
+generates a `DEMO_PASSWORD` in its environment. Sign in as `reviewer` with
+that password. The demo gives reviewers
 access to both views. Hosted CSV edits reset when the free service restarts.
 
 ## Where the data lives

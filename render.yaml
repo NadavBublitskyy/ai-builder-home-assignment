@@ -8,4 +8,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: DEMO_PASSWORD
-        sync: false
+        generateValue: true

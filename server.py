@@ -236,6 +236,9 @@ class Handler(SimpleHTTPRequestHandler):
             self.reply(500, str(e))
 
     def do_HEAD(self):
+        if self.path == '/review':
+            self.path = '/review.html'
+            return super().do_HEAD()
         if self.reviewer_authenticated():
             super().do_HEAD()
 

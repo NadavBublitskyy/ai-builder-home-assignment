@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: ai-builder-assignment-demo
+    runtime: python
+    plan: free
+    buildCommand: "true"
+    startCommand: python3 server.py
+    healthCheckPath: /health
+    envVars:
+      - key: DEMO_PASSWORD
+        sync: false

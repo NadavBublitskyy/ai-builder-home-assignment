@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meta Ads reporting</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calm, minimal reporting sketch
+   IDEA a printed weekly ad report, reduced to one card per metric
+   PICTURE the admin status matrix; on the brand side, the metric cards themselves
+   COLOUR white, ink #101418, yellow #ffd84a for the one key slab, red/amber/green only for status
+   TYPE Manrope throughout
+   LAYOUT view switch on top, matrix then four category bands of cards; one column on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--sl:light-dark(#5a6470,#9aa6b2);--ln:light-dark(#e4e7eb,#2a3038);--pn:light-dark(#f5f6f8,#171c22);--yel:#ffd84a;--red:light-dark(#c9372c,#ff6b5f);--amb:light-dark(#b07800,#f0b429);--grn:light-dark(#23845a,#4cc38a);--blu:light-dark(#2563c9,#6ea0ff)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header{border-bottom:1px solid var(--ln);padding:18px 0}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.2vw,36px);line-height:1.08;letter-spacing:-.02em;margin:28px 0 4px;font-weight:800}
+h3{font-size:19px;margin:30px 0 2px;font-weight:800}
+.sl{color:var(--sl)}
+.small{font-size:14px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--ln);border-radius:8px;overflow:hidden}
+.seg button{font:600 15px Manrope,sans-serif;padding:0 14px;min-height:42px;border:0;border-right:1px solid var(--ln);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,tr:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--ln)}
+th{font-size:13px;color:var(--sl);font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mx tbody tr{cursor:pointer}
+.mx td b{font-size:18px;white-space:nowrap}
+.mx td span{display:block;font-size:13px;color:var(--sl)}
+.mx tr.on th{box-shadow:inset 4px 0 0 var(--ink)}
+.r{background:color-mix(in srgb,var(--red) 13%,var(--bg))}
+.a{background:color-mix(in srgb,var(--amb) 15%,var(--bg))}
+.g{background:color-mix(in srgb,var(--grn) 10%,var(--bg))}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.chip.r{color:var(--red)}.chip.a{color:var(--amb)}.chip.g{color:var(--grn)}.chip.b{color:var(--blu);background:color-mix(in srgb,var(--blu) 12%,var(--bg))}
+.chip.adm{color:var(--sl);border:1px solid var(--ln)}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:880px){.top{grid-template-columns:minmax(0,1fr)}}
+ol.q{list-style:none;padding:0;margin:6px 0 0}
+ol.q li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--ln);font-size:15px}
+ol.q i{width:10px;height:10px;border-radius:50%;margin-top:7px}
+i.r{background:var(--red)}i.a{background:var(--amb)}i.b{background:var(--blu)}
+.brandbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:34px;padding:14px 16px;background:var(--pn);border-radius:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:12px}
+.card{border:1px solid var(--ln);border-radius:10px;padding:14px 14px 8px;display:flex;flex-direction:column}
+.card.wide{grid-column:1/-1}
+.ct{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.ct b{font-size:15px}
+.per{font-size:12px;color:var(--sl);white-space:nowrap}
+.val{font-size:28px;font-weight:800;line-height:1.15;margin-top:4px;white-space:nowrap}
+.val.bad{color:var(--red)}.val.ok{color:var(--grn)}
+.sub{font-size:13px;color:var(--sl);min-height:20px}
+.fig{position:relative;height:150px;margin-top:6px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:11px Manrope,sans-serif;fill:var(--sl);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.key{display:inline-block;padding:2px 10px;background:var(--yel);color:#101418;border-radius:6px;font-weight:800}
+.bars .row{display:grid;grid-template-columns:minmax(10em,1.2fr) minmax(0,2fr) 5.6em 5.6em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px}
+.track{position:relative;height:12px;background:var(--pn);border-radius:3px}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+@media(max-width:600px){.bars .row{grid-template-columns:minmax(0,1fr) 4.8em 4.8em}.track{grid-column:1/-1;order:5}table{font-size:13px}th,td{padding:7px 5px}.val{font-size:24px}}
+footer{margin:40px 0 24px;font-size:13px;color:var(--sl)}
+.ct,.ht{position:relative}
+.ht{display:inline-block}
+b.h{text-decoration:underline dotted var(--sl);text-underline-offset:3px;cursor:help}
+.tipbox{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:5;width:min(300px,85vw);background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.4;font-weight:400;text-align:left;white-space:normal}
+.ct:hover .tipbox,.ct:focus .tipbox,.ht:hover .tipbox,.ht:focus .tipbox{display:block}
+.ct:focus,.ht:focus{outline:none}
+th:nth-last-child(-n+2) .tipbox{left:auto;right:0}
+.campbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:14px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:3px}
+.cm{position:absolute;top:0;bottom:20px;width:13px;margin-left:-6px;z-index:2;cursor:help}
+.cm i{position:absolute;top:4px;bottom:0;left:6px;border-left:1.5px dashed var(--sl)}
+.cm i::before{content:"";position:absolute;top:-4px;left:-4.5px;width:7px;height:7px;border-radius:50%;background:var(--ink)}
+.notes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 24px;margin-top:10px;padding:0 16px}
+.notes ul{margin:2px 0 0;padding-left:18px}
+@media(max-width:600px){.notes{grid-template-columns:minmax(0,1fr)}}
+.entry{margin-top:14px;padding:0 16px}
+.entry summary{cursor:pointer;font-weight:700;min-height:32px}
+.forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px;margin-top:8px;align-items:start}
+.forms form{border:1px solid var(--ln);border-radius:10px;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;align-content:start}
+.forms .full{grid-column:1/-1}
+.forms label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--sl)}
+.forms input,.forms select,.forms textarea{font:15px Manrope,sans-serif;padding:8px;min-height:40px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--ink)}
+.btn{font:700 15px Manrope,sans-serif;min-height:42px;padding:0 16px;border:0;border-radius:8px;background:var(--ink);color:var(--bg);cursor:pointer;justify-self:start}
+.lnk{font:inherit;background:none;border:0;padding:0;color:var(--blu);text-decoration:underline;cursor:pointer}
+.rule{border:1px solid var(--ln);border-radius:10px;padding:12px 14px;margin-top:10px;background:var(--pn);font-size:15px}
+.rule ol{margin:6px 0 4px;padding-left:22px}.rule li{margin:2px 0}
+.st{font-size:13px;color:var(--sl)}
+.st.warn{color:var(--ink);background:color-mix(in srgb,var(--amb) 18%,var(--bg));border-left:3px solid var(--amb);padding:8px 10px;border-radius:6px}
+.fig{touch-action:pan-y}
+.ptip{display:none;position:absolute;bottom:calc(100% - 4px);z-index:6;width:max-content;max-width:min(250px,100%);background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:8px;font-size:12.5px;line-height:1.45;pointer-events:none}
+.ptip .s2{opacity:.72}
+.ptip i.bd{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blu);margin-right:5px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Meta Ads reporting</h1><div class="seg" id="view" role="group" aria-label="View"></div></div></header>
+<main class="wrap" id="app"></main>
+<footer class="wrap">Data from the CSV files in data/, through Wed 2 Dec 2026. Each metric uses its own window: rolling 7 days for efficiency, rolling 4 weeks for slow-moving shares, full weeks for money. Hover a chart for each point: its day as a blue dot, or its week.</footer>
+<script type="module">
+{
+const API='api/reports';// server.py reads and writes the CSV files in data/, one per sheet of the original workbook
+const D=await fetch(API,{cache:'no-store'}).then(async r=>{if(!r.ok)throw await r.text();return r.json()}).catch(e=>{document.getElementById('app').textContent='Could not load the data: '+e+'. Check the CSV files in data/, start the server (python3 server.py) and open http://localhost:8000.';throw e});
+const B=D.brands,$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ok=v=>v!=null&&isFinite(v);
+const $f=(d=2)=>v=>!ok(v)?'—':(v<0?'−$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pf=(d=1)=>v=>!ok(v)?'—':(v*100).toFixed(d)+'%';
+const xf=v=>!ok(v)?'—':v.toFixed(2)+'×';
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dl=d=>MON[+d.slice(5,7)-1]+' '+(+d.slice(8));
+const T={cpaA:1,cpaR:1.2,runR:7,runA:14,mar:.25,scale:.8};
+const K=['spend','impr','clicks','metaP','orders','newC','rev'];
+const zero=()=>Object.fromEntries(K.map(k=>[k,0]));
+const plus=(a,v)=>a==null||v==null?null:a+v;// one missing value leaves the total missing, never 0 (Rule 5)
+// the fields a metric's formula reads; a row missing any of them is left out of that metric (Rule 5)
+const need=m=>m.u||(m.u=(m.f+'').match(/\bs\.\w+/g).map(x=>x.slice(2)));
+const val=(m,s,b)=>s&&need(m).every(k=>ok(s[k]))?m.f(s,b):null;
+const add=(rs,m)=>{const u=need(m),s=Object.fromEntries(u.map(k=>[k,0]));rs=rs.filter(r=>u.every(k=>ok(r[k])));rs.forEach(r=>u.forEach(k=>s[k]+=r[k]));s._n=rs.length;return rs.length?s:null};
+const DAY=864e5,tms=d=>Date.parse(d+'T00:00Z'),addD=(d,n)=>new Date(tms(d)+n*DAY).toISOString().slice(0,10);
+const mon0=d=>addD(d,-((new Date(tms(d)).getUTCDay()+6)%7));
+const isoW=d=>{const th=tms(mon0(d))+3*DAY;return 1+Math.floor((th-Date.UTC(new Date(th).getUTCFullYear(),0,1))/(7*DAY))};
+const ASOF=D.asOf,TODAY='2026-12-03';
+const LBL={daily:'daily rows',weekly:'typed weekly',partial:'daily rows, days missing',none:'no results yet'};
+// stored tables per brand, as server.py builds them from the CSV files: daily_performance, weekly_manual, weekly_inputs. Everything else is derived.
+const reset=b=>['_W','_b','_ds'].forEach(k=>delete b[k]);
+// which numbers count for a week, by the rules in "what you found in the data": 1 its daily rows whenever it has any (days without rows are missing), 2 else its typed weekly report, never split into days
+function weeks(b){
+ if(b._W)return b._W;
+ const R=b.daily_performance.rows,end=b._end=R.reduce((a,r)=>r[0]>a?r[0]:a,ASOF),dm={};
+ R.forEach(r=>{const s=mon0(r[0]),o=dm[s]||(dm[s]={n:new Set,...zero()});o.n.add(r[0]);K.forEach((k,i)=>o[k]=plus(o[k],r[i+2]))});
+ let bal=0;
+ return b._W=[...new Set([...Object.keys(b.weekly_manual),...Object.keys(dm),...Object.keys(b.weekly_inputs)])].sort().map(s=>{
+  const exp=Math.max(0,Math.min(7,(tms(end)-tms(s))/DAY+1)),dd=dm[s],nd=dd?dd.n.size:0,ty=b.weekly_manual[s];
+  const src=nd?(nd>=exp?'daily':'partial'):ty?'weekly':'none',v=src==='weekly'?ty:dd||{},inp=b.weekly_inputs[s]||{top:0,costs:null,comment:''};
+  const w={w:isoW(s),start:s,src,nd,exp,days:src==='weekly'?exp||7:nd,top:inp.top,costs:inp.costs,comment:inp.comment,revised:inp.revised};
+  K.forEach(k=>w[k]=v[k]??null);w.fee=w.spend==null?null:w.spend*b.feeP;w.profit=w.costs==null||w.fee==null?null:w.fee-w.costs;
+  bal+=w.top-(w.spend??0)-(w.fee??0);w.bal=bal;return w});// a week without results yet still counts its top-up
+}
+const useWeeks=b=>new Set(weeks(b).filter(w=>w.src!=='weekly').map(w=>w.start));
+// daily values per day, only for weeks whose numbers come from the daily rows; c = campaign index or -1
+function dayVals(b,c){
+ const C=b._ds||(b._ds={});if(C[c])return C[c];
+ const use=useWeeks(b),m={};
+ b.daily_performance.rows.forEach(r=>{if(!use.has(mon0(r[0])))return;const o=m[r[0]]||(m[r[0]]=zero());if(c<0||r[1]===c)K.forEach((k,i)=>o[k]=plus(o[k],r[i+2]))});
+ return C[c]=m;
+}
+function base(b){
+ if(b._b)return b._b;
+ // the balance counts every week; the spending pace, comparisons and alerts stop at the last full week (finding 8)
+ const W=weeks(b),full=W.filter(w=>w.days===7),cur=W.at(-1),wl=full.findLast(w=>ok(w.spend)),burn=wl?wl.spend*(1+b.feeP)/7:0;
+ return b._b={W,full,cur,wl,end:wl?addD(wl.start,6):'',burn,run:cur.bal<=0?0:cur.bal/burn};
+}
+// period engines
+let CAMP=-1;
+// one point per day: n days of daily rows ending that day; a week from its weekly report gives one point, on its Sunday
+function winPts(b,m,n,lab){
+ const W=weeks(b),ds=dayVals(b,CAMP),wk={};W.forEach(w=>wk[w.start]=w);
+ let st=W[0].start,en=b._end;
+ if(CAMP<0)W.forEach(w=>{if(w.src==='weekly'&&w.days===7&&addD(w.start,6)>en)en=addD(w.start,6)});
+ else st=Object.keys(ds).sort()[0]||en;
+ const P=[];
+ for(let d=st;d<=en;d=addD(d,1)){
+  const win=[];for(let j=0;j<n;j++){const v=ds[addD(d,-j)];if(!v)break;win.push(v)}
+  const dv=ds[d],w=wk[mon0(d)],p={d,x:dl(d),w,dy:val(m,dv,b),lab};
+  if(win.length===n){const s=add(win,m);p.y=val(m,s,b);p.src='daily';if(s&&s._n<n)p.lab+=`, ${n-s._n} missing left out`}
+  else if(CAMP<0&&n===7&&w&&w.src==='weekly'&&w.days===7&&d===addD(w.start,6)){p.y=val(m,w,b);p.src='weekly'}
+  else{p.y=null;p.skip=!!dv||!!w&&w.src==='weekly'}
+  P.push(p)}
+ while(P.length&&!ok(P.at(-1).y)&&!ok(P.at(-1).dy))P.pop();
+ while(P.length&&!ok(P[0].y)&&!ok(P[0].dy))P.shift();
+ return P;
+}
+function series(b,m){
+ const x=base(b);let P,label;
+ if(m.per==='r7'){P=winPts(b,m,7,'7 days to this day');label=P.some(p=>p.src==='daily')?'Rolling 7 days':'Weekly'}
+ else if(m.per==='r4w'&&CAMP>=0){P=winPts(b,m,28,'28 days to this day');label='Rolling 28 days'}
+ else if(m.per==='r4w'){const F=x.full;P=[];for(let i=3;i<F.length;i++){const s=add(F.slice(i-3,i+1),m);P.push({x:'W'+F[i].w,w:F[i],y:val(m,s,b),wy:val(m,F[i],b),lab:'4 weeks to this week'+(s&&s._n<4?`, ${4-s._n} missing left out`:'')})}label='Rolling 4 weeks'}
+ else{P=x.full.map(w=>({x:'W'+w.w,w,y:val(m,w,b),lab:'This week'}));label='Weekly'}
+ let li=P.length-1;while(li>=0&&(!ok(P[li].y)||P[li].d>x.end))li--;// the headline and its comparison end with the last full week
+ const lp=P[li],step=lp&&lp.d?7:1;
+ return {pts:P,li,last:lp?.y,label,thru:x.wl&&'W'+x.wl.w,cmp:P[li-step]?.y,cmpTxt:step===7&&lp.src==='daily'?'7 days earlier':step===7||m.per==='w'?'previous week':'a week earlier'};
+}
+const CPAT=b=>b.target;
+const M=[
+ {cat:'Delivery',k:'cpm',t:'CPM',who:'both',per:'r7',daily:1,f:s=>s.spend/s.impr*1000,fmt:$f(2),tip:'Ad spend ÷ impressions × 1,000: what 1,000 views of the ads cost in the Meta auction.'},
+ {cat:'Delivery',k:'ctr',t:'CTR (link)',who:'both',per:'r7',f:s=>s.clicks/s.impr,fmt:pf(2),tip:'Link clicks ÷ impressions: the share of people who saw an ad and clicked through to the site.'},
+ {cat:'Delivery',k:'cpc',t:'CPC (link)',who:'admin',per:'r7',f:s=>s.spend/s.clicks,fmt:$f(2),tip:'Ad spend ÷ link clicks: what one visitor to the site costs.'},
+ {cat:'Conversion',k:'cvr',t:'Conversion rate',who:'admin',per:'r7',f:s=>s.orders/s.clicks,fmt:pf(2),tip:'Orders ÷ link clicks: how many visitors from the ads went on to buy.'},
+ {cat:'Conversion',k:'ncs',t:'New-customer share',who:'both',per:'r4w',f:s=>s.newC/s.orders,fmt:pf(0),tip:'New customers ÷ orders: how much of the sales come from first-time buyers rather than returning ones.'},
+ {cat:'Conversion',k:'mpo',t:'Meta Purchases ÷ Orders',who:'admin',per:'r7',f:s=>s.metaP/s.orders,fmt:xf,tip:'Meta purchases ÷ store orders: how far Meta\'s own count runs from the store\'s; a sudden jump points to tracking, not performance.'},
+ {cat:'Efficiency',k:'cpan',t:'CPA (new customers)',who:'both',per:'r7',f:s=>s.spend/s.newC,fmt:$f(2),tgt:CPAT,tip:'Ad spend ÷ new customers: what one new customer costs, compared with the target (dashed line).'},
+ {cat:'Efficiency',k:'cpai',t:'All-in CPA',who:'both',per:'r7',f:(s,b)=>s.spend*(1+b.feeP)/s.newC,fmt:$f(2),tgt:CPAT,tip:'(Ad spend + management fee) ÷ new customers: the full cost of one new customer out of the budget.'},
+ {cat:'Efficiency',k:'cpaa',t:'CPA (all orders)',who:'admin',per:'r7',f:s=>s.spend/s.orders,fmt:$f(2),tip:'Ad spend ÷ orders: the cost of one sale, counting returning customers too.'},
+ {cat:'Efficiency',k:'roas',t:'ROAS',who:'both',per:'r7',f:s=>s.rev/s.spend,fmt:xf,tip:'Revenue ÷ ad spend: how many dollars of sales each ad dollar brought back.'},
+ {cat:'Efficiency',k:'aov',t:'AOV',who:'both',per:'r4w',f:s=>s.rev/s.orders,fmt:$f(2),tip:'Revenue ÷ orders: the average value of one order.'},
+ {cat:'Efficiency',k:'camp',t:'Campaigns: CPA (new)',who:'both',special:'camp',tip:'Ad spend ÷ new customers for each campaign: shows which campaigns carry the account and which cost more than the target.'},
+ {cat:'Money',k:'run',t:'Budget runway',who:'both',special:'run',tip:'Balance ÷ daily spend including the fee: how many days the remaining budget lasts at the current pace.'},
+ {cat:'Money',k:'mar',t:'Agency margin',who:'admin',per:'w',f:s=>s.profit/s.fee,fmt:pf(0),tip:'(Management fee − our costs) ÷ management fee: the share of the fee the agency keeps.'},
+ {cat:'Money',k:'stmt',t:'Budget statement',who:'brand',special:'stmt',tip:'Each week, top-ups add to the budget while ad spend and the management fee come out of it.'}];
+const TIP=(t,tip)=>`<b class="h">${t}</b><span class="tipbox" role="tooltip">${tip}</span>`;
+const TH={run:'Balance ÷ daily spend including the fee: days of budget left at the current pace.',cpa:'(Ad spend ÷ new customers) ÷ target CPA: above 1.00× costs more than the brand wants to pay.',roas:'Revenue ÷ ad spend: dollars of sales per ad dollar.',mar:'(Management fee − our costs) ÷ management fee: the share of the fee the agency keeps.'};
+const CATS=[['Delivery','What it costs to be seen and clicked.'],['Conversion','Whether clicks become buyers.'],['Efficiency','What a customer costs and what comes back.'],['Money','Money in, money out, and what is left.']];
+// campaigns: last n days of daily rows that count
+function camp(b,n){
+ const use=useWeeks(b),e=base(b).end,st=addD(e||b._end,-(n-1)),m={};
+ b.daily_performance.rows.forEach(r=>{if(r[0]<st||r[0]>e||!use.has(mon0(r[0]))||r[7]==null)return;const o=m[r[1]]||(m[r[1]]={sp:0,nc:0});o.sp+=r[2];o.nc+=r[7]});
+ return b.daily_performance.campaigns.map((c,i)=>{const o=m[i];return {c,i,has:!!o,sp:o?o.sp:0,nc:o?o.nc:0,cpa:o&&o.nc?o.sp/o.nc:null}});
+}
+// hover text for a chart point: its day (the daily dot), or its week when the week comes from a weekly report
+const rng=s=>{const e=addD(s,6);return dl(s)+'–'+(e.slice(5,7)===s.slice(5,7)?+e.slice(8):dl(e))};
+const wkHead=(w,admin)=>`<b>W${w.w} · ${rng(w.start)}</b>${w.src==='none'?' · no results yet':w.days<7?` · ${w.exp<7?'week to date, ':''}${w.days} of 7 days`:''}${w.revised?' · revised':''}${admin?`<br><span class="s2">Source: ${LBL[w.src]}</span>`:''}`;
+function tipOf(p,f,admin){
+ if(!p.d)return wkHead(p.w,admin)+`<br>${p.lab}: <b>${f(p.y)}</b>`+(ok(p.wy)?`<br>This week alone: <b>${f(p.wy)}</b>`:'');
+ if(p.src==='weekly')return wkHead(p.w,admin)+`<br>This week: <b>${f(p.y)}</b>`;
+ return `<b>${dl(p.d)}</b>`+(ok(p.y)?`<br>${p.lab}: <b>${f(p.y)}</b>`:'')+(ok(p.dy)?`<br><i class="bd"></i>This day alone: <b>${f(p.dy)}</b>`:'')+(admin&&p.w?`<br><span class="s2">Source: ${LBL[p.w.src]}${ok(p.y)?'':' · not enough days of daily rows yet for the rolling value'}</span>`:'');
+}
+// chart
+const NS='http://www.w3.org/2000/svg',OBS=new ResizeObserver(es=>es.forEach(e=>e.target._d&&e.target._d()));
+const nice=r=>{const e=10**Math.floor(Math.log10(r||1)),f=r/e;return (f<=1?1:f<=2?2:f<=5?5:10)*e};
+function chart(fig,c){
+ const s=document.createElementNS(NS,'svg');fig.appendChild(s);
+ const tip=document.createElement('div');tip.className='ptip';fig.appendChild(tip);
+ const hide=()=>{const h=s.querySelector('.hv');if(h)h.innerHTML='';tip.style.display='none'};
+ s._d=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const L=46,R=10,Tp=10,Bt=20,iw=W-L-R,ih=H-Tp-Bt,P=c.pts,n=P.length,bd=iw/n;
+  const vals=P.map(p=>ok(p.y)?p.y+(p.y2||0):null).concat(c.dots?P.map(p=>p.dy):[]).concat(c.ref!=null?[c.ref]:[]).concat(c.zero?[0]:[]).filter(ok);
+  if(!vals.length){s.innerHTML='';return}
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pd=(hi-lo)*.1||Math.abs(hi)*.1||1;hi+=pd;if(!(c.zero&&lo>=0))lo-=pd;
+  const st=nice((hi-lo)/3),y=v=>Tp+ih*(1-(v-lo)/(hi-lo)),x=i=>L+bd*(i+.5);
+  let o='';
+  for(let t=Math.ceil(lo/st)*st;t<=hi;t+=st)o+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--ln)"/><text x="${L-5}" y="${y(t)+4}" text-anchor="end">${c.ax(t)}</text>`;
+  const step=Math.ceil(46/bd);
+  P.forEach((p,i)=>{if((n-1-i)%step===0)o+=`<text x="${x(i)}" y="${H-5}" text-anchor="middle">${p.x}</text>`});
+  if(c.ref!=null)o+=`<line x1="${L}" x2="${W-R}" y1="${y(c.ref)}" y2="${y(c.ref)}" stroke="var(--ink)" stroke-dasharray="4 4"/><text x="${W-R}" y="${y(c.ref)-4}" text-anchor="end" style="fill:var(--ink)">${c.refL}</text>`;
+  if(c.kind==='bar'){P.forEach((p,i)=>{if(!ok(p.y))return;const a=y(0),b2=y(p.y);o+=`<rect x="${x(i)-bd*.3}" width="${bd*.6}" y="${Math.min(a,b2)}" height="${Math.max(1,Math.abs(b2-a))}" fill="${p.y<0?'var(--red)':'var(--ink)'}" opacity="${p.h?.35:.8}"/>`;if(p.y2)o+=`<rect x="${x(i)-bd*.3}" width="${bd*.6}" y="${y(p.y+p.y2)}" height="${Math.max(1,b2-y(p.y+p.y2))}" fill="var(--sl)" opacity=".45"/>`});(c.marks||[]).forEach(k=>{const p=P[k.i],t=y(p.y+(p.y2||0))-4;o+=`<path d="M${x(k.i)-5} ${t-8} l5 8 l5 -8z" fill="var(--blu)"/>`})}
+  else{
+   if(c.dots)P.forEach((p,i)=>{if(ok(p.dy))o+=`<circle cx="${x(i)}" cy="${y(p.dy)}" r="2.2" fill="var(--sl)" opacity=".55"/>`});
+   let d='',pen=0;P.forEach((p,i)=>{if(!ok(p.y)){if(!p.skip)pen=0;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(p.y).toFixed(1);pen=1});
+   o+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+   let li=c.li??n-1;while(li>=0&&!ok(P[li].y))li--;if(li>=0)o+=`<circle cx="${x(li)}" cy="${y(P[li].y)}" r="4" fill="${P[li].h?'var(--bg)':'var(--ink)'}" stroke="var(--ink)" stroke-width="2"/>`;
+   (c.marks||[]).forEach(k=>{o+=`<path d="M${x(k.i)-4} ${Tp+ih} l4 -7 l4 7z" fill="var(--blu)"/>`})}
+  s.innerHTML=o+'<g class="hv"></g>';
+  fig.querySelectorAll('.cm').forEach(e=>e.remove());
+  const tw=Math.min(300,W);(c.notes||[]).forEach(k=>{const l=x(k.i)-6;fig.insertAdjacentHTML('beforeend',`<span class="cm ht" tabindex="0" style="left:${x(k.i)}px"><i></i><span class="tipbox" role="tooltip" style="width:${tw}px;left:${Math.max(-l,Math.min(0,W-tw-l))}px">${esc(k.t)}</span></span>`)});
+  // hover: the nearest point, its own day as a blue dot, and its values
+  s._hv=mx=>{let bi=-1,best=1e9;P.forEach((p,i)=>{if(!ok(p.y)&&!ok(p.dy))return;const q=Math.abs(x(i)-mx);if(q<best){best=q;bi=i}});
+   if(bi<0)return hide();
+   const p=P[bi],X=x(bi);let h=`<line x1="${X}" x2="${X}" y1="${Tp}" y2="${Tp+ih}" stroke="var(--sl)" stroke-dasharray="2 3"/>`;
+   if(c.kind!=='bar'&&ok(p.y))h+=`<circle cx="${X}" cy="${y(p.y)}" r="5.5" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+   if(ok(p.dy)){const Y=y(p.dy);h+=Y<Tp?`<path d="M${X-5} ${Tp+7} l5 -7 l5 7z" fill="var(--blu)"/>`:Y>Tp+ih?`<path d="M${X-5} ${Tp+ih-7} l5 7 l5 -7z" fill="var(--blu)"/>`:`<circle cx="${X}" cy="${Y}" r="4.5" fill="var(--blu)" stroke="var(--bg)" stroke-width="1.5"/>`}
+   s.querySelector('.hv').innerHTML=h;
+   if(!p.tip)return;tip.innerHTML=p.tip;tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-w,X-w/2))+'px'};
+ };
+ const mv=e=>{if(e.target.closest('.cm')||!s._hv)return hide();s._hv(e.clientX-s.getBoundingClientRect().left)};
+ fig.addEventListener('pointermove',mv);fig.addEventListener('pointerdown',mv);fig.addEventListener('pointerleave',hide);
+ OBS.observe(s);s._d();
+}
+// internal comments: the week's note, placed on that week's first point
+const wk7=d=>addD(d,7);
+const noteMarks=(b,P)=>weeks(b).filter(w=>w.comment).map(w=>{const e=wk7(w.start),i=P.findIndex(p=>p.x==='W'+w.w||p.d>=w.start&&p.d<e);return i<0?null:{i,t:`W${w.w} · ${w.comment}`}}).filter(Boolean);
+// manual entries (admin): every brand can type daily rows and weekly reports; kept in this browser
+const MF=[['spend','Total Spend','number',.01],['impr','Impressions','number',1],['clicks','Link Clicks','number',1],['metaP','Meta Purchases','number',1],['orders','Orders','number',1],['newC','New Customers','number',1],['rev','Revenue','number',.01]];
+const NAME=Object.fromEntries([...MF,['costs','Our costs']]);
+const FD={brand:[['vertical','Vertical','text'],['market','Market','text'],['live','Live since','date'],['target','Target CPA (new customer)','number',.01],['feeP','Management fee %','number',.1],['am','Account manager','text'],['contact','Brand contact','email'],['terms','Payment terms','text'],['notes','Internal notes','area']],
+ daily:MF,man:MF,in:[['top','Top-up received','number',.01],['costs','Our costs','number',.01],['note','Note (internal comment, optional)','area']]};
+let OPEN=false,MSG='';
+function apply(e){
+ const b=B[e.b];
+ if(e.t==='brand')Object.assign(b,e.v);
+ else if(e.t==='daily'){const C=b.daily_performance.campaigns;let ci=C.indexOf(e.c);if(ci<0)ci=C.push(e.c)-1;const R=b.daily_performance.rows,row=[e.d,ci,...K.map(k=>e.v[k])],i=R.findIndex(r=>r[0]===e.d&&r[1]===ci);if(i<0)R.push(row);else R[i]=row;R.sort((p,q)=>p[0]<q[0]?-1:p[0]>q[0]?1:p[1]-q[1])}
+ else if(e.t==='man')b.weekly_manual[e.start]={...e.v};
+ else if(e.t==='in'){const o=b.weekly_inputs[e.start]||(b.weekly_inputs[e.start]={top:0,costs:null,comment:''});o.top=e.v.top;o.costs=e.v.costs;if(e.v.note)o.comment=o.comment?o.comment+' · '+e.v.note:e.v.note}
+ reset(b);
+}
+const srcRuns=W=>{const o=[];W.forEach(w=>{const l=o.at(-1);if(l&&l.s===w.src)l.b=w.w;else o.push({s:w.src,a:w.w,b:w.w})});return o.map(r=>`${r.a===r.b?'W'+r.a:`W${r.a}–W${r.b}`} ${LBL[r.s]}`).join(' · ')};
+function entry(b){
+ const W=weeks(b),l=W.at(-1),nx=addD(l.start,7),wo=W.map(w=>[w.start,`W${w.w} · ${dl(w.start)}`]),man=wo.concat([[nx,`W${isoW(nx)} · ${dl(nx)} (new)`]]);
+ const wsel=ws=>`<label class="full">Week<select name="start">${ws.map(([v,t])=>`<option value="${v}"${v===l.start?' selected':''}>${t}</option>`).join('')}</select></label>`;
+ const inp=([k,t,ty,st])=>ty==='area'?`<label class="full">${t}<textarea name="${k}" rows="2" maxlength="300"></textarea></label>`:`<label>${t}<input name="${k}" type="${ty}"${ty==='number'?` min="0" step="${st}"`:''}${K.includes(k)&&k!=='spend'?' placeholder="blank = missing"':' required'}></label>`;
+ const F=(t,title,desc,keys)=>`<form data-t="${t}"><div class="full"><b><code>${title}</code></b><div class="sl small">${desc}</div></div>${keys}${FD[t].map(inp).join('')}<div class="full st" data-st aria-live="polite"></div><button class="btn full">Save</button></form>`;
+ const dailyF=F('daily','daily_performance','One row per campaign and day, for any day since the account started. Normally pulled from Meta Ads and the store. Type a new name to add a campaign.',`<label>Date<input name="d" type="date" min="${b.live}" max="${TODAY}" value="${b._end}" required></label><label>Campaign<input name="c" list="cl${SEL}" value="${esc(b.daily_performance.campaigns[0]||'')}" placeholder="e.g. Prospecting | Broad" maxlength="60" required></label><datalist id="cl${SEL}">${b.daily_performance.campaigns.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`);
+ const manF=F('man','weekly_manual','The 7 results for a whole week. Never split into days.',wsel(man));
+ const inF=F('in','weekly_inputs','Typed every week: no feed provides them. Fee, profit and balance are calculated. A note is added after any note already on that week.',wsel(man));
+ const brF=F('brand','brands','Typed once when the account starts. A new fee rate recalculates every week\'s fee and balance.',`<div class="full sl small">Brand: <b>${esc(b.name)}</b></div>`);
+ return `<details class="entry"${OPEN?' open':''}><summary>Add data for ${esc(b.name)} <span class="chip adm">admin only</span></summary>
+ <div class="rule"><b>Which numbers count for a week</b><ol><li><b>Its daily rows, whenever it has any.</b> A typed weekly report for that week is ignored, and days without rows are missing.</li><li><b>Otherwise its typed weekly report</b>, never split into days.</li></ol><div class="sl small">A blank result stays missing, never 0, and is flagged until someone fills it in. Top-up, our costs and the note are typed per week; a blank top-up means no payment that week. Fee, profit, balance and every ratio are always calculated.</div><div class="small" style="margin-top:6px"><b>${esc(b.name)} now:</b> ${srcRuns(W)}</div></div>
+ <div class="forms">${dailyF}${manF}${inF}${brF}</div>
+ <p class="sl small">${MSG?esc(MSG)+' · ':''}Every save is written to the CSV files in <code>data/</code>.</p></details>`;
+}
+function cur(b,f){const t=f.dataset.t,E=f.elements;
+ if(t==='brand')return {...b,feeP:b.feeP*100};
+ if(t==='daily'){const ci=b.daily_performance.campaigns.indexOf(E.c.value.trim()),r=b.daily_performance.rows.find(r=>r[0]===E.d.value&&r[1]===ci);return r&&Object.fromEntries(K.map((k,j)=>[k,r[j+2]]))}
+ if(t==='man')return b.weekly_manual[E.start.value];
+ return b.weekly_inputs[E.start.value]&&{...b.weekly_inputs[E.start.value],note:''}}
+// the status line under a form: what this entry will do under the hierarchy
+function stat(f){
+ const b=B[SEL],t=f.dataset.t,E=f.elements,el=f.querySelector('[data-st]'),W=weeks(b),find=s=>W.find(w=>w.start===s);let h='',warn=false;
+ if(t==='daily'&&E.d.value){const d=E.d.value,s=mon0(d),w=find(s),end=d>b._end?d:b._end,exp=Math.min(7,(tms(end)-tms(s))/DAY+1),n=(w?w.nd:0)+(b.daily_performance.rows.some(r=>r[0]===d)?0:1),wk='W'+isoW(s);
+  warn=!!b.weekly_manual[s]&&!(w&&w.nd);
+  h=`After saving, ${wk} has daily rows for ${n>=exp?'all '+exp:n+' of '+exp} days${exp<7?' so far':''}: <b>the daily rows are used</b>${n<exp?', and the other days are missing':''}.${warn?' Its typed weekly report will be ignored.':''}`}
+ if(t==='man'){const w=find(E.start.value),wk=E.start.selectedOptions[0].text.split(' ·')[0];
+  if(w&&w.nd){warn=true;h=`<b>${wk} has daily rows (${w.nd} of ${w.exp} days${w.exp<7?' so far':''}).</b> They are used, so this weekly report would be ignored.`}
+  else h=`No daily rows for ${wk}. This weekly report is used.`}
+ if(t==='in'){const w=find(E.start.value);h=w&&w.comment?`Note on this week now: ${esc(w.comment)}`:'No note on this week yet.'}
+ if(el){el.innerHTML=h;el.classList.toggle('warn',warn);f.querySelector('.btn').textContent=warn?'Save anyway':'Save'}
+}
+function fill(f){const v=cur(B[SEL],f);FD[f.dataset.t].forEach(([k,,ty])=>f.elements[k].value=v&&v[k]!=null?(ty==='number'?+(+v[k]).toFixed(2):v[k]):'');stat(f)}
+const short=v=>Math.abs(v)>=1000?(v<0?'−':'')+'$'+(Math.abs(v)/1000).toFixed(0)+'k':$f(0)(v);
+// cards
+function card(b,m,admin){
+ const tag=admin&&m.who==='admin'?' <span class="chip adm">admin only</span>':'';
+ const acct=CAMP>=0&&m.cat==='Money'?' · whole account':'';
+ const head=per=>`<div class="ct" tabindex="0">${TIP(m.t,m.tip)}${tag}<span class="per">${per}${acct}</span></div>`;
+ if(m.special==='camp'){
+  if(CAMP>=0)return '';
+  const a=camp(b,28).filter(r=>r.has);if(!a.length)return '';
+  const z=camp(b,7),mx=Math.max(...a.map(r=>r.cpa||0),...a.map(r=>z[r.i].cpa||0),b.target)*1.08;
+  return `<div class="card wide">${head(`28 days (bar) and 7 days through W${base(b).wl.w} · line = target ${$f(0)(b.target)}`)}<div class="bars">${a.map(r=>{const q=r.cpa/b.target,col=q>T.cpaR?'var(--red)':q>T.cpaA?'var(--amb)':'var(--grn)';return `<div class="row"><span>${esc(r.c)}</span><span class="track"><span class="fill" style="width:${((r.cpa||0)/mx*100).toFixed(1)}%;background:${col}"></span><span class="tick" style="left:${(b.target/mx*100).toFixed(1)}%"></span></span><span class="num"><b>${$f(2)(r.cpa)}</b><br><span class="sl small">28 days</span></span><span class="num">${$f(2)(z[r.i].cpa)}<br><span class="sl small">7 days</span></span></div>`}).join('')}</div></div>`}
+ if(m.special==='run'){
+  const x=base(b);
+  return `<div class="card" data-chart="run">${head('Today · balance by week')}<div class="val ${x.cur.bal<=0||x.run<T.runR?'bad':''}">${x.cur.bal<=0?'Overdrawn':x.run.toFixed(1)+' days'}</div><div class="sub">Balance ${$f(0)(x.cur.bal)} · spending ${$f(0)(x.burn)}/day incl. fee${x.wl?` in W${x.wl.w}`:''} · ▲ top-up</div><div class="fig"></div><div class="sub">Top-ups received: ${x.W.filter(w=>w.top).map(w=>`W${w.w} (${dl(w.start)}) ${$f(0)(w.top)}`).join(' · ')||'none'}</div></div>`}
+ if(m.special==='stmt'){
+  const W=weeks(b),paid=W.reduce((a,w)=>a+w.top,0),used=W.reduce((a,w)=>a+(w.spend??0)+(w.fee??0),0);
+  return `<div class="card" data-chart="stmt">${head('Weekly')}<div class="val">${$f(0)(used)}</div><div class="sub">spent of ${$f(0)(paid)} paid in · <span class="sw" style="background:var(--ink)"></span>ad spend <span class="sw" style="background:var(--sl);opacity:.5"></span>fee · ▼ top-up</div><div class="fig"></div></div>`}
+ const S=series(b,m),last=S.last,cmp=S.cmp;
+ const tg=m.tgt?m.tgt(b):null,cls=tg&&ok(last)?(last>tg?'bad':'ok'):'';
+ const dlt=ok(last)&&ok(cmp)?`${last>=cmp?'▲':'▼'} ${Math.abs((last/cmp-1)*100).toFixed(0)}% vs ${S.cmpTxt}`:'';
+ return `<div class="card" data-k="${m.k}">${head(S.label+(S.thru?' · through '+S.thru:''))}<div class="val ${cls}">${m.fmt(last)}</div><div class="sub">${tg?`target ${$f(0)(tg)} · ${xf(last/tg)} · `:''}${dlt}</div><div class="fig"></div></div>`;
+}
+function drawCards(root,b,admin){
+ const nm=P=>admin?noteMarks(b,P):null,W=weeks(b),marks=W.map((w,i)=>w.top?{i}:null).filter(Boolean);
+ root.querySelectorAll('.card[data-k]').forEach(el=>{const m=M.find(q=>q.k===el.dataset.k),S=series(b,m);S.pts.forEach(p=>p.tip=tipOf(p,m.fmt,admin));chart(el.querySelector('.fig'),{pts:S.pts,li:S.li,dots:!!m.daily,ref:m.tgt?m.tgt(b):null,refL:'target',ax:m.k==='mar'?pf(0):m.fmt===xf?(v=>v.toFixed(1)+'×'):m.fmt,kind:m.k==='mar'?'bar':'line',zero:m.k==='mar',notes:nm(S.pts)})});
+ const top=w=>w.top?` · top-up ${$f(0)(w.top)}`:'';
+ root.querySelectorAll('.card[data-chart=run]').forEach(el=>{const pts=W.map(w=>({x:'W'+w.w,y:w.bal,h:w.days<7,tip:wkHead(w,admin)+`<br>${w.days<7?'Balance so far':'Balance at week end'}: <b>${$f(0)(w.bal)}</b>${top(w)}`}));chart(el.querySelector('.fig'),{pts,notes:nm(pts),ref:0,refL:'zero',zero:true,ax:short,marks})});
+ root.querySelectorAll('.card[data-chart=stmt]').forEach(el=>{const pts=W.map(w=>({x:'W'+w.w,y:w.spend,y2:w.fee,h:w.days<7,tip:wkHead(w,admin)+`<br>Ad spend <b>${$f(0)(w.spend)}</b> · fee <b>${$f(0)(w.fee)}</b>${top(w)}`}));chart(el.querySelector('.fig'),{kind:'bar',zero:true,pts,notes:nm(pts),ax:short,marks})});
+}
+function campSel(b){
+ const use=useWeeks(b),cs=[...new Set(b.daily_performance.rows.filter(r=>use.has(mon0(r[0]))).map(r=>r[1]))].sort((p,q)=>p-q);
+ return cs.length?`<div class="campbar"><span class="sl small">Campaign</span><div class="seg" role="group" aria-label="Campaign">${[-1,...cs].map(i=>`<button data-c="${i}" aria-pressed="${CAMP===i}">${esc(i<0?'All campaigns':b.daily_performance.campaigns[i])}</button>`).join('')}</div></div>`:'';
+}
+function cats(b,admin){
+ return CATS.map(([c,why])=>{const ms=M.filter(m=>m.cat===c&&(admin?true:m.who!=='admin'));const html=ms.map(m=>card(b,m,admin)).join('');return html?`<h3>${c==='Money'&&admin?'Money and the agency':c}</h3><div class="sl small">${why}</div><div class="grid">${html}</div>`:''}).join('');
+}
+// admin status
+function status(b){
+ const keep=CAMP;CAMP=-1;
+ const x=base(b),S=series(b,M.find(m=>m.k==='cpan')),cpa=S.last,ratio=cpa/b.target,roas=series(b,M.find(m=>m.k==='roas')).last,wl=x.wl,mar=ok(wl.profit)?wl.profit/wl.fee:null;
+ CAMP=keep;
+ const rl=x.cur.bal<=0||x.run<T.runR?'r':x.run<T.runA?'a':'g',cl=ratio>T.cpaR?'r':ratio>T.cpaA?'a':'g',ml=!ok(mar)?'a':mar<0?'r':mar<T.mar?'a':'g';
+ return {x,cpa,ratio,roas,wl,mar,rl,cl,ml,win:'W'+wl.w};
+}
+const ord={r:0,a:1,g:2,b:3};
+let V='admin',SEL=0;
+function admin(){
+ const st=B.map(status);
+ const Q=[];
+ B.forEach((b,i)=>{const s=st[i],n=`<b>${esc(b.name)}</b>`;
+  const W=s.x.W,lt=W.findLast(w=>w.top),since=W.filter(w=>w.comment&&lt&&w.start>lt.start).map(w=>` W${w.w}: ${esc(w.comment)}`).join('');
+  if(s.rl!=='g')Q.push([s.rl,(s.x.cur.bal<=0?`${n}: balance ${$f(0)(s.x.cur.bal)}, still spending ${$f(0)(s.x.burn)}/day in W${s.x.wl.w}.`:`${n}: ${s.x.run.toFixed(1)} days of budget left. Ask for a top-up.`)+(lt?` Last top-up W${lt.w}.${since}`:'')]);
+  W.forEach(w=>{const ms=(w.src==='none'?['costs']:[...K,'costs']).filter(k=>w[k]==null).map(k=>NAME[k]),why=[w.src==='none'&&'no results yet',ms.length&&ms.join(', ')+' missing',w.src==='partial'&&`daily rows for only ${w.nd} of ${w.exp} days`].filter(Boolean);
+   if(why.length&&w.exp)Q.push(['a',`${n}, W${w.w}: ${why.join('; ')}. Left out of the numbers that need them until filled in.`])});
+  if(s.cl!=='g')Q.push([s.cl,`${n}: CPA (new) ${$f(2)(s.cpa)} is ${xf(s.ratio)} the ${$f(0)(b.target)} target (${s.win}).`]);
+  if(s.ml!=='g'&&ok(s.mar))Q.push([s.ml,`${n}: agency margin ${pf(0)(s.mar)} of fee in W${s.wl.w}.`]);
+  const z=camp(b,7);camp(b,28).forEach(r=>{if(!r.has)return;const q=r.cpa/b.target,q7=z[r.i].cpa/b.target;if(q>T.cpaR)Q.push(['r',`${n} / ${esc(r.c)}: CPA (new) ${$f(2)(r.cpa)} over 28 days, ${xf(q)} target.`]);else if(q7>T.cpaR)Q.push(['a',`${n} / ${esc(r.c)}: last 7 days at ${xf(q7)} target (early warning).`])});
+  if(s.ratio<=T.scale&&s.rl==='g')Q.push(['b',`${n}: CPA at ${xf(s.ratio)} target with ${s.x.run.toFixed(0)} days of runway. Room to propose a larger budget.`]);
+ });
+ Q.sort((a,b)=>ord[a[0]]-ord[b[0]]);
+ const red=st.filter(s=>[s.rl,s.cl,s.ml].includes('r')).length;
+ const b=B[SEL],cm=weeks(b).filter(w=>w.comment);
+ $('#app').innerHTML=`<h2>Today, <span class="key">${red} of ${B.length}</span> brands need action</h2><div class="sl small">Thu 3 Dec 2026 · data through 2 Dec · red: runway under ${T.runR} days, CPA over ${T.cpaR}× target, or margin below 0</div>
+ <div class="top" style="margin-top:16px"><div class="scroll"><table class="mx"><thead><tr><th>Brand</th>${[['Runway','run'],['CPA (new) vs target','cpa'],['ROAS','roas'],['Agency margin','mar']].map(([t,k])=>`<th><span class="ht" tabindex="0">${TIP(t,TH[k])}</span></th>`).join('')}</tr></thead><tbody>${st.map((s,i)=>`<tr tabindex="0" data-i="${i}" class="${i===SEL?'on':''}"><th>${esc(B[i].name)}<span class="sl small" style="display:block;font-weight:400">${esc(B[i].am)} · target ${$f(0)(B[i].target)}</span></th><td class="${s.rl}"><b>${s.x.cur.bal<=0?'Overdrawn':s.x.run.toFixed(1)+' d'}</b><span>${$f(0)(s.x.cur.bal)}</span></td><td class="${s.cl}"><b>${xf(s.ratio)}</b><span>${$f(2)(s.cpa)} · ${s.win}</span></td><td><b>${xf(s.roas)}</b><span>${s.win}</span></td><td class="${s.ml}"><b>${pf(0)(s.mar)}</b><span>W${s.wl.w}</span></td></tr>`).join('')}</tbody></table></div>
+ <div><b>Needs attention</b><ol class="q">${Q.map(q=>`<li><i class="${q[0]}"></i><span>${q[1]}</span></li>`).join('')}</ol></div></div>
+ <div class="brandbar"><b style="font-size:18px">${esc(b.name)}</b><div class="seg" id="bs" role="group" aria-label="Brand">${B.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===SEL}">${esc(x.name)}</button>`).join('')}</div></div>
+ <div class="notes small"><div><b>Internal note</b> <span class="chip adm">admin only</span><br>${esc(b.notes||'—')}</div><div><b>Internal comments</b> <span class="chip adm">admin only</span> <span class="sl">· dotted line on the charts</span>${cm.length?`<ul>${cm.map(w=>`<li><b>W${w.w}</b> ${esc(w.comment)}</li>`).join('')}</ul>`:'<br>—'}</div></div>
+ ${entry(b)}${campSel(b)}${cats(b,true)}`;
+ drawCards($('#app'),b,true);
+ $('#app').querySelectorAll('form[data-t]').forEach(fill);
+}
+function brand(i){
+ const b=B[i];weeks(b);
+ $('#app').innerHTML=`<h2>${esc(b.name)}</h2><div class="sl small">Your Meta ads report · data through ${dl(b._end)} 2026 · target cost per new customer ${$f(0)(b.target)} · management fee ${(b.feeP*100).toFixed(0)}% of ad spend · account manager ${esc(b.am)}</div>${b._W.some(w=>w.revised)?`<div class="small" style="margin-top:4px"><b>Revised:</b> ${b._W.filter(w=>w.revised).map(w=>'W'+w.w).join(', ')} were corrected after they were first reported. The numbers here are the corrected ones.</div>`:''}${campSel(b)}${cats(b,false)}`;
+ drawCards($('#app'),b);
+}
+const VIEWS=[['admin','Admin'],...B.map((b,i)=>['brand-'+i,'Brand: '+b.name.split(' ')[0]])];
+function go(){
+ CAMP=-1;const h=location.hash.slice(1);V=VIEWS.some(v=>v[0]===h)?h:'admin';
+ $('#view').innerHTML=VIEWS.map(([k,l])=>`<button data-v="${k}" aria-pressed="${k===V}">${esc(l)}</button>`).join('');
+ V==='admin'?admin():brand(+V.split('-')[1]);
+}
+$('#view').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){location.hash=v;if(location.hash.slice(1)!==v)go()}});
+$('#app').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){CAMP=+c.dataset.c;V==='admin'?admin():brand(+V.split('-')[1]);return}const t=e.target.closest('[data-i]');if(!t||V!=='admin')return;SEL=+t.dataset.i;CAMP=-1;MSG='';admin()});
+$('#app').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-i]')){e.preventDefault();SEL=+e.target.dataset.i;MSG='';admin()}});
+$('#app').addEventListener('toggle',e=>{if(e.target.matches('details.entry'))OPEN=e.target.open},true);
+$('#app').addEventListener('change',e=>{const f=e.target.form;if(f?.dataset.t&&['start','d','c'].includes(e.target.name))fill(f)});
+$('#app').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,t=f.dataset.t,E=f.elements,b=B[SEL],en={b:SEL,t,v:{}};
+ FD[t].forEach(([k,,ty])=>en.v[k]=ty==='number'?(E[k].value===''?null:+E[k].value):E[k].value.trim());
+ if(t==='brand')en.v.feeP/=100;
+ if(t==='daily'){en.d=E.d.value;en.c=E.c.value.trim();if(!en.c)return}else if(t!=='brand')en.start=E.start.value;
+ apply(en);
+ const r=await fetch(API,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(D,(k,v)=>k[0]==='_'?undefined:v)}).catch(()=>null);
+ const ws=t==='daily'?mon0(en.d):en.start,w=ws&&weeks(b).find(x=>x.start===ws),wk=ws?'W'+isoW(ws):'';
+ MSG=t==='brand'?'Brand setup saved':t==='daily'?`${en.c} on ${dl(en.d)} saved · ${wk} uses its ${LBL[w.src]}`:t==='in'?`${wk} inputs saved`:`${wk} weekly report saved${w.src!=='weekly'?' · not used, the week has daily rows':''}`;
+ if(!r||!r.ok)MSG='NOT SAVED: '+(r?await r.text():'the server is not running')+'. Reload to see what the files hold';
+ admin()});
+addEventListener('hashchange',go);
+go();
+}
+</script>
+</body>
+</html>

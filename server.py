@@ -1,24 +1,16 @@
 """Serve the dashboard and keep its data as CSV files laid out exactly like the workbook's sheets.
 Run: python3 server.py, then open http://localhost:8000"""
-import base64
 import csv
 import io
 import json
 import os
 from datetime import date, timedelta
 from functools import partial
-from hmac import compare_digest, digest
-from http.cookies import SimpleCookie
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, 'data')
 AS_OF = '2026-12-02'  # the data is up to date through this day
-DEMO_PASSWORD = os.environ.get('DEMO_PASSWORD')
-REVIEW_CREDENTIALS = base64.b64encode(f'reviewer:{DEMO_PASSWORD}'.encode()) if DEMO_PASSWORD else None
-REVIEW_LINK_TOKEN = digest(DEMO_PASSWORD.encode(), b'review-link', 'sha256').hex() if DEMO_PASSWORD else ''
-REVIEW_COOKIE_TOKEN = digest(DEMO_PASSWORD.encode(), b'review-session', 'sha256').hex() if DEMO_PASSWORD else ''
-REVIEW_COOKIE_NAME = 'review_session'
 
 # One CSV file per sheet: line 1 the sheet's title, line 2 its column names, then its rows, newest first.
 BRAND = [('Brand', 'name'), ('Vertical', 'vertical'), ('Market', 'market'), ('Live since', 'live'),
@@ -192,42 +184,27 @@ def save(data):
 
 class Handler(SimpleHTTPRequestHandler):
     # Browsers can read files but never write them to disk, so saves come here. Everything else is dashboard/ as static files.
-    def end_headers(self):
-        if REVIEW_CREDENTIALS:
-            self.send_header('Cache-Control', 'no-store')
-        super().end_headers()
-
-    def reviewer_authenticated(self):
-        if not REVIEW_CREDENTIALS:
-            return True
-        session = SimpleCookie(self.headers.get('Cookie', '')).get(REVIEW_COOKIE_NAME)
-        if session and compare_digest(session.value.encode(), REVIEW_COOKIE_TOKEN.encode()):
-            return True
-        scheme, _, credentials = self.headers.get('Authorization', '').partition(' ')
-        if scheme.lower() == 'basic' and compare_digest(credentials.strip().encode('latin-1'), REVIEW_CREDENTIALS):
-            return True
-        self.send_response(401)
-        self.send_header('WWW-Authenticate', 'Basic realm="Home assignment demo", charset="UTF-8"')
-        self.send_header('Content-Length', '0')
-        self.end_headers()
-        return False
-
     def reply(self, code, body='', ctype='text/plain; charset=utf-8'):
         body = body.encode()
         self.send_response(code)
         self.send_header('Content-Type', ctype)
         self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
         self.end_headers()
         self.wfile.write(body)
+
+    def send_head(self):
+        if self.path == '/review':
+            self.send_response(302)
+            self.send_header('Location', '/#')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return None
+        return super().send_head()
 
     def do_GET(self):
         if self.path == '/health':
             return self.reply(200, 'ok')
-        if self.path == '/review':
-            self.path = '/review.html'
-            return super().do_GET()
-        if not self.reviewer_authenticated():
-            return
         if self.path != '/api/reports':
             return super().do_GET()
         try:
@@ -235,28 +212,7 @@ class Handler(SimpleHTTPRequestHandler):
         except (OSError, ValueError) as e:
             self.reply(500, str(e))
 
-    def do_HEAD(self):
-        if self.path == '/review':
-            self.path = '/review.html'
-            return super().do_HEAD()
-        if self.reviewer_authenticated():
-            super().do_HEAD()
-
-    def do_POST(self):
-        if self.path != '/review' or not REVIEW_LINK_TOKEN:
-            return self.reply(404, 'Not found')
-        token = REVIEW_LINK_TOKEN.encode()
-        if (self.headers.get('Content-Type') != 'application/octet-stream'
-                or self.headers.get('Content-Length') != str(len(token))
-                or not compare_digest(self.rfile.read(len(token)), token)):
-            return self.reply(403, 'Invalid review link')
-        self.send_response(204)
-        self.send_header('Set-Cookie', f'{REVIEW_COOKIE_NAME}={REVIEW_COOKIE_TOKEN}; Path=/; Secure; HttpOnly; SameSite=Lax')
-        self.end_headers()
-
     def do_PUT(self):
-        if not self.reviewer_authenticated():
-            return
         if self.path != '/api/reports':
             return self.reply(404, 'Not found')
         try:
@@ -269,8 +225,6 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__ == '__main__':
     # ponytail: single-threaded server and last save wins; add per-row writes if several people edit at once
     hosted_port = os.environ.get('PORT')
-    if hosted_port and not REVIEW_CREDENTIALS:
-        raise SystemExit('Set DEMO_PASSWORD before starting the hosted demo.')
     host = '0.0.0.0' if hosted_port else '127.0.0.1'
     port = int(hosted_port) if hosted_port else 8000
     print(f'Dashboard listening on {host}:{port}', flush=True)

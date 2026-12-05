@@ -6,6 +6,3 @@ services:
     buildCommand: "true"
     startCommand: python3 server.py
     healthCheckPath: /health
-    envVars:
-      - key: DEMO_PASSWORD
-        generateValue: true

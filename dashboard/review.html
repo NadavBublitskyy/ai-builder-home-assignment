@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Home assignment demo</title>
+<p id="status" role="status">Opening the reviewer demo…</p>
+<script>
+  async function openDemo() {
+    const token = location.hash.slice(1);
+    if (token) {
+      history.replaceState(null, '', location.pathname);
+      const response = await fetch('/review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: token,
+      });
+      if (response.ok) {
+        location.replace('/');
+        return;
+      }
+    }
+    document.querySelector('#status').textContent = 'Open the full reviewer link to see the demo.';
+  }
+
+  openDemo().catch(() => {
+    document.querySelector('#status').textContent = 'The demo could not load. Please reopen the reviewer link.';
+  });
+</script>
+</html>

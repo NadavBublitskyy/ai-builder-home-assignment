@@ -7,7 +7,8 @@ import json
 import os
 from datetime import date, timedelta
 from functools import partial
-from hmac import compare_digest
+from hmac import compare_digest, digest
+from http.cookies import SimpleCookie
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,6 +16,9 @@ DATA = os.path.join(HERE, 'data')
 AS_OF = '2026-12-02'  # the data is up to date through this day
 DEMO_PASSWORD = os.environ.get('DEMO_PASSWORD')
 REVIEW_CREDENTIALS = base64.b64encode(f'reviewer:{DEMO_PASSWORD}'.encode()) if DEMO_PASSWORD else None
+REVIEW_LINK_TOKEN = digest(DEMO_PASSWORD.encode(), b'review-link', 'sha256').hex() if DEMO_PASSWORD else ''
+REVIEW_COOKIE_TOKEN = digest(DEMO_PASSWORD.encode(), b'review-session', 'sha256').hex() if DEMO_PASSWORD else ''
+REVIEW_COOKIE_NAME = 'review_session'
 
 # One CSV file per sheet: line 1 the sheet's title, line 2 its column names, then its rows, newest first.
 BRAND = [('Brand', 'name'), ('Vertical', 'vertical'), ('Market', 'market'), ('Live since', 'live'),
@@ -196,6 +200,9 @@ class Handler(SimpleHTTPRequestHandler):
     def reviewer_authenticated(self):
         if not REVIEW_CREDENTIALS:
             return True
+        session = SimpleCookie(self.headers.get('Cookie', '')).get(REVIEW_COOKIE_NAME)
+        if session and compare_digest(session.value.encode(), REVIEW_COOKIE_TOKEN.encode()):
+            return True
         scheme, _, credentials = self.headers.get('Authorization', '').partition(' ')
         if scheme.lower() == 'basic' and compare_digest(credentials.strip().encode('latin-1'), REVIEW_CREDENTIALS):
             return True
@@ -216,6 +223,9 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path == '/health':
             return self.reply(200, 'ok')
+        if self.path == '/review':
+            self.path = '/review.html'
+            return super().do_GET()
         if not self.reviewer_authenticated():
             return
         if self.path != '/api/reports':
@@ -228,6 +238,18 @@ class Handler(SimpleHTTPRequestHandler):
     def do_HEAD(self):
         if self.reviewer_authenticated():
             super().do_HEAD()
+
+    def do_POST(self):
+        if self.path != '/review' or not REVIEW_LINK_TOKEN:
+            return self.reply(404, 'Not found')
+        token = REVIEW_LINK_TOKEN.encode()
+        if (self.headers.get('Content-Type') != 'application/octet-stream'
+                or self.headers.get('Content-Length') != str(len(token))
+                or not compare_digest(self.rfile.read(len(token)), token)):
+            return self.reply(403, 'Invalid review link')
+        self.send_response(204)
+        self.send_header('Set-Cookie', f'{REVIEW_COOKIE_NAME}={REVIEW_COOKIE_TOKEN}; Path=/; Secure; HttpOnly; SameSite=Lax')
+        self.end_headers()
 
     def do_PUT(self):
         if not self.reviewer_authenticated():
